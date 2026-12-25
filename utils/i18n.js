@@ -1,23 +1,29 @@
-const { join } = require('node:path');
-const { readdirSync, lstatSync } = require('node:fs');
-const i18next = require('i18next');
-const backend = require('i18next-fs-backend');
 
-i18next
-	.use(backend)
-	.init({
-		// debug: true,
-		nitImmediate: false,
-		preload: readdirSync(join(__dirname, '../locales')).filter((fileName) => {
-			const joinedPath = join(join(__dirname, '../locales'), fileName);
-			const isDirectory = lstatSync(joinedPath).isDirectory();
-			return isDirectory;
-		}),
-		fallbackLng: 'en',
-		lng: 'en',
-		backend: {
-			loadPath: join(__dirname, '../locales/{{lng}}/{{ns}}.json'),
-		},
-	});
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readdirSync } from 'node:fs';
+import i18next, { getFixedT } from 'i18next';
+import backend from 'i18next-fs-backend';
 
-module.exports = (lng) => i18next.getFixedT(lng);
+// Recréation de __dirname pour ES Modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+const localesPath = join(__dirname, '../locales');
+
+// Initialisation i18next
+await i18next.use(backend).init({
+	// debug: true,
+	initImmediate: false,
+	preload: readdirSync(localesPath, { withFileTypes: true })
+		.filter(entry => entry.isDirectory())
+		.map(entry => entry.name),
+	fallbackLng: 'en',
+	lng: 'en',
+	backend: {
+		loadPath: join(localesPath, '{{lng}}/{{ns}}.json'),
+	},
+});
+
+// Export de la fonction de traduction
+export default (lng) => getFixedT(lng);

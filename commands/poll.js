@@ -1,76 +1,75 @@
-const { EmbedBuilder, SlashCommandBuilder } = require('discord.js');
-const EmojiRegex = require('emoji-regex');
-const i18n = require('../utils/i18n');
+import { EmbedBuilder, SlashCommandBuilder } from 'discord.js';
+import EmojiRegex from 'emoji-regex';
+import i18n from '../utils/i18n.js';
 
-module.exports = {
-	data: new SlashCommandBuilder()
-		.setName('poll')
+export const data = new SlashCommandBuilder()
+	.setName('poll')
+	.setNameLocalizations({
+		fr: 'poll',
+	})
+	.setDescription('Simple way to create poll with emoji')
+	.setDescriptionLocalizations({
+		fr: 'Une manière simple de créer des sondage avec des emojis',
+	})
+	.addStringOption((option) => option.setName('question')
+		.setDescription('Question that will appear in the survey')
 		.setNameLocalizations({
-			fr: 'poll',
+			fr: 'question',
 		})
-		.setDescription('Simple way to create poll with emoji')
 		.setDescriptionLocalizations({
-			fr: 'Une manière simple de créer des sondage avec des emojis',
+			fr: 'Question qui apparaitra dans le songade',
 		})
-		.addStringOption((option) => option.setName('question')
-			.setDescription('Question that will appear in the survey')
-			.setNameLocalizations({
-				fr: 'question',
-			})
-			.setDescriptionLocalizations({
-				fr: 'Question qui apparaitra dans le songade',
-			})
-			.setRequired(true))
-		.addStringOption((option) => option.setName('answers')
-			.setDescription('Answers')
-			.setNameLocalizations({
-				fr: 'réponses',
-			})
-			.setDescriptionLocalizations({
-				fr: 'Réponses',
-			})
-			.setRequired(true)),
-	async execute(interaction) {
-		// Create i18next object and define language
-		const t = i18n(interaction.locale);
-		const emojis = [];
-		const emotRegex = EmojiRegex();
-		const emojiProp = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+		.setRequired(true))
+	.addStringOption((option) => option.setName('answers')
+		.setDescription('Answers')
+		.setNameLocalizations({
+			fr: 'réponses',
+		})
+		.setDescriptionLocalizations({
+			fr: 'Réponses',
+		})
+		.setRequired(true));
 
-		// Get answers
-		const options = getRawOptions(interaction.options.getString('answers'));
+export async function execute(interaction) {
+	// Create i18next object and define language
+	const t = i18n(interaction.locale);
+	const emojis = [];
+	const emotRegex = EmojiRegex();
+	const emojiProp = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
 
-		options.forEach((element, index) => {
+	// Get answers
+	const options = getRawOptions(interaction.options.getString('answers'));
 
-			const match = element.match(emotRegex);
+	options.forEach((element, index) => {
 
-			if (match != null) {
-				emojis.push(match[0]);
-			}
-			else {
-				const emoji = emojiProp.shift();
-				emojis.push(emoji);
-				options[index] = `${element} ${emoji}`;
-			}
+		const match = element.match(emotRegex);
 
-		}, options);
+		if (match != null) {
+			emojis.push(match[0]);
+		}
+		else {
+			const emoji = emojiProp.shift();
+			emojis.push(emoji);
+			options[index] = `${element} ${emoji}`;
+		}
 
-		// Create embed message
-		const embedMessage = createEmbedMessageSurvey(`📊 ${interaction.options.getString('question')}`,
-			options.join('\n'),
-			interaction.member.nickname ?? interaction.user.username,
-			t);
+	}, options);
 
-		// Send embed message
-		const sendedMessage = await interaction.reply({ embeds: [embedMessage], fetchReply: true });
+	// Create embed message
+	const embedMessage = createEmbedMessageSurvey(`📊 ${interaction.options.getString('question')}`,
+		options.join('\n'),
+		interaction.member.nickname ?? interaction.user.username,
+		t);
 
-		// Add reactions
-		emojis.forEach(emote => {
-			sendedMessage.react(emote)
-				.catch((error) => console.error(error + ' Emoji not found'));
-		});
-	},
-};
+	// Send embed message
+	const sendedMessage = await interaction.reply({ embeds: [embedMessage], fetchReply: true });
+
+	// Add reactions
+	emojis.forEach(emote => {
+		sendedMessage.react(emote)
+			.catch((error) => console.error(error + ' Emoji not found'));
+	});
+}
 
 /**
  * Create a formated embed message for the survey
@@ -92,7 +91,6 @@ function createEmbedMessageSurvey(title, description, userName, t) {
 				{ user: userName }),
 		});
 }
-
 
 /**
  * Return a list of options
